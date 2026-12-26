@@ -282,7 +282,7 @@ async def manifest():
     """Dual BitChord & Eclipse Music addon discovery contract."""
     return {
         "id": "unified-lossless-homelab",
-        "name": "Homelab HiFi",
+        "name": "Tidal HiFi",
         "version": "2.3.0",
         "description": "Dual BitChord v1.9.1 & Eclipse Music Addon",
         "resources": ["search", "stream", "isrc", "resolve"],
@@ -1080,8 +1080,10 @@ async def serve_dash_init(track_id: str, request: Request):
                     if flac_pos != -1 and len(raw_bytes) >= flac_pos + 32:
                         rate_pos = flac_pos + 28
                         if raw_bytes[rate_pos:rate_pos+4] == b"\x00\x00\x00\x00":
-                            # Patch 16.16 fixed point sample rate to 44.1kHz (0xAC440000)
-                            raw_bytes[rate_pos:rate_pos+4] = b"\xAC\x44\x00\x00"
+                            meta = await tidal.get_stream(clean_id)
+                            actual_rate = int((meta or {}).get("sampleRate") or 0)
+                            if 0 < actual_rate <= 65535:
+                                raw_bytes[rate_pos:rate_pos+4] = actual_rate.to_bytes(2, "big") + b"\x00\x00"
                     patched_init = bytes(raw_bytes)
                     tidal.init_segment_cache[clean_id] = patched_init
             except Exception as e:

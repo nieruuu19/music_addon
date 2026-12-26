@@ -13,7 +13,7 @@ class ManifestSetting(BaseModel):
 class ManifestResponse(BaseModel):
     """Dual manifest schema satisfying both BitChord (v1.9.1) and Eclipse Music specifications."""
     id: str = "unified-lossless-homelab"
-    name: str = "Homelab HiFi"
+    name: str = "Tidal HiFi"
     version: str = "2.3.0"
     description: str = "Dual BitChord v1.9.1 & Eclipse Music Addon"
     resources: list[str] = ["search", "stream", "isrc", "resolve"]

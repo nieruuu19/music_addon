@@ -27,7 +27,7 @@ class TestDualCompatibility(unittest.TestCase):
         # Eclipse Music expectations
         self.assertEqual(validated.contentType, "music")
         self.assertEqual(validated.types, ["track", "album", "artist"])
-        self.assertEqual(validated.name, "Homelab HiFi")
+        self.assertEqual(validated.name, "Tidal HiFi")
         self.assertTrue(bool(validated.description))
 
     def test_cors_preflight_allows_browser_clients(self):
@@ -75,7 +75,7 @@ class TestDualCompatibility(unittest.TestCase):
             # 2. BitChord path-prefix format: /{token}/manifest.json
             bitchord_path = self.client.get(f"/{test_token}/manifest.json")
             self.assertEqual(bitchord_path.status_code, 200)
-            self.assertEqual(bitchord_path.json()["name"], "Homelab HiFi")
+            self.assertEqual(bitchord_path.json()["name"], "Tidal HiFi")
             
             # 3. Eclipse Music query parameter format: /manifest.json?token={token}
             eclipse_query = self.client.get(f"/manifest.json?token={test_token}")
