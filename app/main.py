@@ -1,3 +1,4 @@
+import os
 import re
 import html
 import base64
@@ -104,6 +105,31 @@ def _record_auth_fail(ip: str) -> None:
         for k in stale:
             _auth_fails.pop(k, None)
 
+async def _watch_tidal_token():
+    global tidal
+    path = settings.tidal_token_file
+    last_mtime = os.path.getmtime(path) if os.path.exists(path) else None
+    while True:
+        await asyncio.sleep(3)
+        try:
+            mtime = os.path.getmtime(path) if os.path.exists(path) else None
+            if mtime != last_mtime:
+                last_mtime = mtime
+                logger.info("tidal_token_file changed; hot-reloading TidalProvider...")
+                new_tidal = TidalProvider(
+                    settings.tidal_token_file,
+                    settings.tidal_country_code,
+                    settings.public_host,
+                    client_id=settings.tidal_client_id,
+                    client_secret=settings.tidal_client_secret,
+                )
+                old_client = tidal.client
+                tidal = new_tidal
+                await old_client.aclose()
+                logger.info("TidalProvider hot-reloaded successfully.")
+        except Exception as exc:
+            logger.warning(f"Token watcher error: {exc}")
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Initializing configured music providers...")
@@ -120,7 +146,9 @@ async def lifespan(app: FastAPI):
         logger.info("Tidal token.json not found. Run python app/auth_tidal.py to enable Tidal.")
 
     logger.info(f"Preferred provider: {settings.preferred_provider.upper()} | Fallback: {settings.enable_fallback} | Diag routes: {settings.diag_enabled}")
+    watch_task = asyncio.create_task(_watch_tidal_token())
     yield
+    watch_task.cancel()
 
     # Close HTTP clients on shutdown to avoid connection leaks
     await deezer.client.aclose()
